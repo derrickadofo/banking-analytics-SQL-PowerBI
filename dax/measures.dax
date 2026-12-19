@@ -1,0 +1,119 @@
+// ============================================================================
+// Banking Analytics & Merchant Affinity — Complete DAX Measures Library
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// Page 1: Executive Banking Overview
+// ----------------------------------------------------------------------------
+Total Spend = SUM(fact_transactions[amount_usd])
+
+Total Balance = SUM(fact_account_balances[balance_usd])
+
+Total Loan Amount = SUM(fact_loans[loan_amount])
+
+Weighted Avg Interest Rate = 
+DIVIDE(
+    SUMX(fact_loans, fact_loans[loan_amount] * fact_loans[interest_rate]),
+    SUM(fact_loans[loan_amount])
+)
+
+Avg Credit Score = AVERAGE(dim_customer[credit_score])
+
+Loan-to-Deposit Ratio = 
+DIVIDE([Total Loan Amount], [Total Balance], 0)
+
+
+// ----------------------------------------------------------------------------
+// Page 2: Customer Spend & Merchant Affinity
+// ----------------------------------------------------------------------------
+Total Baskets = DISTINCTCOUNT(fact_transactions[customer_key])
+
+Shared Pairs Count = COUNTROWS(v_merchant_basket_pairs)
+
+Avg Lift Score = AVERAGE(v_merchant_basket_pairs[lift_score])
+
+Top Confidence % = MAX(v_merchant_basket_pairs[confidence_a_to_b])
+
+
+// ----------------------------------------------------------------------------
+// Page 3: Strategic Fazit & Growth Opportunities
+// ----------------------------------------------------------------------------
+High Balance No Card = 
+CALCULATE(
+    DISTINCTCOUNT(fact_account_balances[customer_key]),
+    fact_account_balances[balance_usd] >= 1000,
+    dim_account[card_segment] = "No Card"
+)
+
+High Balance No Card (Total Balance) = 
+CALCULATE(
+    COUNTROWS(
+        FILTER(
+            VALUES(fact_account_balances[customer_key]),
+            [Total Balance] >= 1000
+        )
+    ),
+    dim_account[card_segment] = "No Card"
+)
+
+Customers Without Account = 
+VAR AllCustomers = 
+    VALUES(dim_customer[customer_key])
+VAR CustomersWithAccount = 
+    CALCULATETABLE(
+        VALUES(fact_account_balances[customer_key]),
+        REMOVEFILTERS(dim_date)
+    )
+RETURN
+COUNTROWS(EXCEPT(AllCustomers, CustomersWithAccount))
+
+No Account Flag = 
+VAR HasAccount = 
+    CALCULATE(
+        COUNTROWS(fact_account_balances),
+        REMOVEFILTERS(dim_date)
+    )
+RETURN
+IF(ISBLANK(HasAccount) || HasAccount = 0, 1, 0)
+
+Prime Tier Share = 
+VAR PrimeCustomers = 
+    CALCULATE(
+        DISTINCTCOUNT(dim_customer[customer_key]),
+        CONTAINSSTRING(dim_customer[credit_tier], "Prime")
+    )
+VAR TotalCustomers = 
+    CALCULATE(
+        DISTINCTCOUNT(dim_customer[customer_key]),
+        REMOVEFILTERS(dim_customer[credit_tier])
+    )
+RETURN
+DIVIDE(PrimeCustomers, TotalCustomers, 0)
+
+Prime Tier Share (By Score) = 
+VAR PrimeCustomers = 
+    CALCULATE(
+        DISTINCTCOUNT(dim_customer[customer_key]),
+        dim_customer[credit_score] >= 740
+    )
+VAR TotalCustomers = 
+    CALCULATE(
+        DISTINCTCOUNT(dim_customer[customer_key]),
+        REMOVEFILTERS(dim_customer[credit_score], dim_customer[credit_tier])
+    )
+RETURN
+DIVIDE(PrimeCustomers, TotalCustomers, 0)
+
+Prime Tier Balance Share = 
+DIVIDE(
+    CALCULATE([Total Balance], CONTAINSSTRING(dim_customer[credit_tier], "Prime")),
+    CALCULATE([Total Balance], REMOVEFILTERS(dim_customer[credit_tier])),
+    0
+)
+
+Prime Tier Loan Share = 
+DIVIDE(
+    CALCULATE([Total Loan Amount], CONTAINSSTRING(dim_customer[credit_tier], "Prime")),
+    CALCULATE([Total Loan Amount], REMOVEFILTERS(dim_customer[credit_tier])),
+    0
+)
