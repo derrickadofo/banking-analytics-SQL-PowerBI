@@ -77,8 +77,8 @@ banking-analytics-powerbi/
 
 1. **Clone this repository:**
    ```bash
-   git clone https://github.com/<your-username>/banking-analytics-powerbi.git
-   cd banking-analytics-powerbi
+   git clone https://github.com/derrickadofo/banking-analytics-SQL-PowerBI.git
+cd banking-analytics-SQL-PowerBI
    ```
 2. **PostgreSQL Setup:**
    - Run the scripts in `sql/` against your banking database to create the analytical views.
